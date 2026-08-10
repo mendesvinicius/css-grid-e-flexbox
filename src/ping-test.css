@@ -1,0 +1,50 @@
+/* Estilos minimos do teste de conectividade (us-002 / t001-fe).
+   Apenas o funcional; nao interfere no layout de estudo de grid/flex. */
+.ping-test-container {
+    padding: 16px 24px;
+    margin: 0 0 16px 0;
+    border-bottom: 2px solid #e0e0e0;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.ping-btn {
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid #333;
+    border-radius: 4px;
+    background: #f5f5f5;
+}
+
+.ping-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.ping-status {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: inline-block;
+    font-weight: bold;
+}
+
+.ping-status--idle {
+    background: #eee;
+    color: #555;
+}
+
+.ping-status--loading {
+    background: #fff4d6;
+    color: #8a6d00;
+}
+
+.ping-status--success {
+    background: #e3f8e3;
+    color: #1a7f1a;
+}
+
+.ping-status--error {
+    background: #fde3e3;
+    color: #b30000;
+}

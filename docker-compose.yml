@@ -1,0 +1,82 @@
+# Ambiente local unificado (us-004): sobe frontend + backend + PostgreSQL
+# com um unico comando: `docker compose up`.
+#
+# O backend (mendesvinicius/api-student) JA possui seu proprio docker-compose;
+# aqui NAO o duplicamos nem sobrescrevemos — apenas o orquestramos a partir do
+# codigo-fonte (build context ../api-student) junto do frontend deste repositorio.
+# Clone o backend ao lado deste repo: ../api-student
+
+version: "3.8"
+
+services:
+  db:
+    image: postgres:14-alpine
+    container_name: auth_db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-api}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - net_auth
+
+  backend:
+    build:
+      context: ../api-student
+      dockerfile: Dockerfile.dev
+    container_name: auth_backend
+    working_dir: /home/api
+    command: sh -c "npm install && npm run start:dev"
+    volumes:
+      - ../api-student:/home/api
+    environment:
+      NODE_ENV: dev
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-api}
+      PORT: 8000
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-troque-em-producao}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-10}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - net_auth
+
+  frontend:
+    image: nginx:alpine
+    container_name: auth_frontend
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:80/login.html || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - net_auth
+
+networks:
+  net_auth:
+    driver: bridge
